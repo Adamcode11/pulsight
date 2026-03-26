@@ -2,7 +2,7 @@
 Lightweight, self-hosted server monitoring with alerts, Docker stats, HTTP uptime checks, and a public status page.
 One process. Two minutes to deploy.
 
-[screenshot placeholder]
+![Pulsight Dashboard](docs/screenshots/dashboard.png)
 
 ## Why Pulsight?
 - Real-time CPU, memory, disk, network monitoring
@@ -16,14 +16,14 @@ One process. Two minutes to deploy.
 ## Quick Start
 ### Docker (recommended)
 ```bash
-curl -O https://raw.githubusercontent.com/youruser/pulsight/main/docker-compose.yml
+curl -O https://raw.githubusercontent.com/Adamcode11/pulsight/main/docker-compose.yml
 docker compose up -d
 ```
 Open http://localhost:9090 and create your admin account.
 
 ### Manual
 ```bash
-git clone https://github.com/youruser/pulsight.git
+git clone https://github.com/Adamcode11/pulsight.git
 cd pulsight
 npm install
 node src/setup.js # Create admin user
