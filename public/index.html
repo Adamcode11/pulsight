@@ -1,0 +1,497 @@
+<!DOCTYPE html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>Pulsight — Infrastructure Monitor</title>
+    <link rel="preconnect" href="https://fonts.googleapis.com" />
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+    <link
+      href="https://fonts.googleapis.com/css2?family=Manrope:wght@400;500;600;700;800&display=swap"
+      rel="stylesheet"
+    />
+    <style>
+      :root {
+        color-scheme: dark;
+        --bg: #060a13;
+        --bg-2: #0c1324;
+        --glass: rgba(19, 28, 49, 0.62);
+        --glass-strong: rgba(19, 28, 49, 0.86);
+        --border: rgba(255, 255, 255, 0.1);
+        --text: #f7f8ff;
+        --muted: #9fb2cc;
+        --accent: #6aa7ff;
+        --accent-2: #7ef0d0;
+        --good: #34d399;
+        --warn: #fbbf24;
+        --crit: #f87171;
+        --shadow: 0 30px 80px rgba(5, 10, 24, 0.6);
+      }
+
+      * { box-sizing: border-box; }
+
+      body {
+        margin: 0;
+        font-family: "Manrope", system-ui, sans-serif;
+        color: var(--text);
+        background:
+          radial-gradient(1200px 600px at 5% -10%, rgba(106, 167, 255, 0.24), transparent 40%),
+          radial-gradient(1000px 600px at 95% 0%, rgba(126, 240, 208, 0.18), transparent 45%),
+          radial-gradient(800px 600px at 50% 120%, rgba(98, 92, 255, 0.12), transparent 60%),
+          linear-gradient(180deg, var(--bg) 0%, var(--bg-2) 100%);
+        min-height: 100vh;
+      }
+
+
+      .app {
+        display: grid;
+        grid-template-columns: 260px 1fr;
+        min-height: 100vh;
+      }
+
+      .sidebar {
+        padding: 24px;
+        border-right: 1px solid rgba(255, 255, 255, 0.08);
+        background: rgba(6, 10, 19, 0.6);
+        backdrop-filter: blur(18px);
+      }
+
+      .brand {
+        display: flex;
+        align-items: center;
+        gap: 12px;
+        font-weight: 800;
+        font-size: 1.2rem;
+      }
+
+      .nav {
+        margin-top: 28px;
+        display: grid;
+        gap: 10px;
+      }
+
+      .nav button {
+        text-align: left;
+        border: 1px solid var(--border);
+        background: rgba(255, 255, 255, 0.04);
+        color: var(--text);
+        padding: 10px 14px;
+        border-radius: 12px;
+        font-weight: 600;
+        cursor: pointer;
+      }
+
+      .nav button.active {
+        border-color: rgba(106, 167, 255, 0.6);
+        background: rgba(106, 167, 255, 0.15);
+      }
+
+      .content {
+        padding: 28px 28px 48px;
+        position: relative;
+        z-index: 1;
+      }
+
+      header {
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        gap: 16px;
+        flex-wrap: wrap;
+      }
+
+      .subtitle { color: var(--muted); margin: 6px 0 0; font-size: 0.95rem; }
+
+      .controls { display: flex; gap: 12px; align-items: center; }
+
+      button {
+        border: 1px solid var(--border);
+        background: linear-gradient(180deg, rgba(255, 255, 255, 0.12), rgba(255, 255, 255, 0.02));
+        color: var(--text);
+        padding: 10px 16px;
+        border-radius: 12px;
+        font-weight: 700;
+        cursor: pointer;
+        transition: transform 0.2s ease, border-color 0.2s ease;
+      }
+
+      button:hover { transform: translateY(-1px); border-color: rgba(255, 255, 255, 0.2); }
+      .last-updated { color: var(--muted); font-size: 0.9rem; }
+
+      .hero-band {
+        margin-top: 22px;
+        padding: 18px 20px;
+        border-radius: 22px;
+        background: linear-gradient(135deg, rgba(106, 167, 255, 0.18), rgba(126, 240, 208, 0.1));
+        border: 1px solid rgba(255, 255, 255, 0.12);
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        gap: 18px;
+        box-shadow: var(--shadow);
+      }
+
+      .hero-stats { display: flex; gap: 16px; flex-wrap: wrap; }
+      .chip {
+        padding: 8px 14px;
+        border-radius: 999px;
+        background: rgba(255, 255, 255, 0.06);
+        border: 1px solid rgba(255, 255, 255, 0.1);
+        font-weight: 600;
+        font-size: 0.86rem;
+        color: var(--muted);
+      }
+
+      .hero {
+        margin-top: 18px;
+        display: grid;
+        grid-template-columns: repeat(4, minmax(0, 1fr));
+        gap: 16px;
+      }
+
+      .card {
+        background: rgba(19, 28, 49, 0.9);
+        border: 1px solid var(--border);
+        border-radius: 18px;
+        padding: 16px;
+        box-shadow: var(--shadow);
+        backdrop-filter: none !important;
+        -webkit-backdrop-filter: none !important;
+        transition: transform 0.2s ease, box-shadow 0.2s ease;
+        position: relative;
+        z-index: 1;
+        pointer-events: auto;
+      }
+
+      .card:hover { transform: translateY(-2px); box-shadow: 0 28px 70px rgba(5, 10, 24, 0.65); }
+
+      .kpi-title {
+        display: flex;
+        align-items: center;
+        gap: 8px;
+        font-size: 0.85rem;
+        text-transform: uppercase;
+        letter-spacing: 0.12em;
+        color: var(--muted);
+      }
+
+      .icon {
+        width: 22px;
+        height: 22px;
+        border-radius: 8px;
+        background: rgba(255, 255, 255, 0.08);
+        display: inline-flex;
+        align-items: center;
+        justify-content: center;
+        font-size: 0.95rem;
+      }
+
+      .value { margin-top: 10px; font-size: 1.85rem; font-weight: 800; letter-spacing: -0.02em; }
+      .meta { color: var(--muted); font-size: 0.9rem; margin-top: 6px; }
+
+      .badge {
+        display: inline-flex;
+        align-items: center;
+        gap: 6px;
+        padding: 4px 10px;
+        border-radius: 999px;
+        font-size: 0.78rem;
+        font-weight: 700;
+        text-transform: uppercase;
+      }
+      .badge.good { background: rgba(52, 211, 153, 0.15); color: var(--good); }
+      .badge.warn { background: rgba(251, 191, 36, 0.15); color: var(--warn); }
+      .badge.crit { background: rgba(248, 113, 113, 0.15); color: var(--crit); }
+      .badge.gray { background: rgba(255,255,255,0.1); color: var(--muted); }
+
+      .grid { display: grid; gap: 16px; }
+      .content-grid { margin-top: 20px; display: grid; grid-template-columns: 2.1fr 1fr; gap: 16px; }
+      .charts { display: grid; grid-template-columns: repeat(auto-fit, minmax(320px, 1fr)); gap: 16px; }
+      canvas { width: 100% !important; height: 240px !important; }
+
+      .table { width: 100%; border-collapse: collapse; font-size: 0.9rem; }
+      .table th, .table td { padding: 10px 8px; border-bottom: 1px solid rgba(255, 255, 255, 0.06); text-align: left; }
+      .table th { color: var(--muted); font-size: 0.75rem; text-transform: uppercase; letter-spacing: 0.08em; }
+
+      .list { display: grid; gap: 10px; margin-top: 8px; }
+      .list-item { display: flex; justify-content: space-between; align-items: center; padding: 8px 10px; border-radius: 12px; background: rgba(255, 255, 255, 0.03); border: 1px solid rgba(255, 255, 255, 0.05); }
+
+      .tab { display: none; position: relative; z-index: 1; }
+      .tab.active { display: block; }
+      #tab-settings, #tab-settings * {
+        pointer-events: auto;
+        user-select: text;
+      }
+      .no-blur {
+        backdrop-filter: none !important;
+        -webkit-backdrop-filter: none !important;
+        background: rgba(19, 28, 49, 0.9) !important;
+      }
+
+      .login-overlay[style*='display: none'] {
+        pointer-events: none !important;
+        z-index: -1 !important;
+      }
+
+      .tab.active {
+        position: relative;
+        z-index: 10;
+      }
+
+      #tab-settings input,
+      #tab-settings select,
+      #tab-settings button {
+        position: relative;
+        z-index: 100;
+        pointer-events: auto !important;
+      }
+
+      .login-overlay {
+        position: fixed; inset: 0; display: none; align-items: center; justify-content: center;
+        background: rgba(5, 10, 24, 0.7); z-index: 9999; pointer-events: none;
+      }
+      .login-card { width: 360px; padding: 20px; border-radius: 16px; background: var(--glass-strong); border: 1px solid var(--border); }
+      .login-card input { width: 100%; margin-top: 10px; padding: 10px; border-radius: 10px; border: 1px solid var(--border); background: rgba(255,255,255,0.05); color: var(--text); }
+
+      .field { display: grid; gap: 6px; margin-top: 8px; position: relative; z-index: 2; }
+      .field input, .field select {
+        padding: 8px;
+        border-radius: 10px;
+        border: 1px solid var(--border);
+        background: rgba(255,255,255,0.05);
+        color: var(--text);
+        position: relative;
+        z-index: 3;
+        pointer-events: auto;
+      }
+      #addRuleBtn { position: relative; z-index: 3; pointer-events: auto; }
+
+      footer { margin-top: 28px; text-align: center; color: var(--muted); font-size: 0.85rem; }
+
+      @media (max-width: 1100px) { .hero { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
+      @media (max-width: 900px) { .content-grid { grid-template-columns: 1fr; } }
+      @media (max-width: 768px) {
+        .app { grid-template-columns: 1fr; }
+        .sidebar { display: none; }
+        .hero { grid-template-columns: 1fr; }
+      }
+    </style>
+    <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.1/dist/chart.umd.min.js"></script>
+  </head>
+  <body>
+    <div class="login-overlay" id="loginOverlay">
+      <div class="login-card">
+        <h2>Pulsight</h2>
+        <p class="subtitle">Sign in to continue</p>
+        <input id="loginUser" placeholder="Username" />
+        <input id="loginPass" placeholder="Password" type="password" />
+        <button id="loginBtn" style="margin-top:12px;width:100%">Login</button>
+        <div class="meta" id="loginError"></div>
+      </div>
+    </div>
+
+    <div class="app">
+      <aside class="sidebar">
+        <div class="brand">Pulsight</div>
+        <div class="nav">
+          <button data-tab="overview" class="active">Overview</button>
+          <button data-tab="hosts">Hosts</button>
+          <button data-tab="containers">Containers</button>
+          <button data-tab="http">HTTP Monitors</button>
+          <button data-tab="alerts">Alerts <span id="alertBadge" class="badge crit" style="margin-left:8px">0</span></button>
+          <button data-tab="settings">Settings</button>
+        </div>
+      </aside>
+
+      <main class="content">
+        <header>
+          <div>
+            <h1>Pulsight</h1>
+            <p class="subtitle" id="hostInfo">Loading system info…</p>
+          </div>
+          <div class="controls">
+            <button id="refreshBtn">Refresh</button>
+            <div class="last-updated" id="lastUpdated">Last updated: --</div>
+          </div>
+        </header>
+
+        <section class="hero-band">
+          <div class="hero-stats">
+            <div class="chip">SLO: 99.9%</div>
+            <div class="chip" id="heroHost">Host: --</div>
+            <div class="chip" id="heroStatus">Status: --</div>
+            <div class="chip">Retention: 7d</div>
+          </div>
+          <div class="last-updated" id="heroUpdated">Last updated: --</div>
+        </section>
+
+        <section class="tab active" id="tab-overview">
+          <section class="hero">
+            <div class="card">
+              <div class="kpi-title"><span class="icon">⚡</span>CPU Usage</div>
+              <div class="value" id="cpuValue">--</div>
+              <div class="meta"><span id="cpuStatus" class="badge good">Normal</span></div>
+            </div>
+            <div class="card">
+              <div class="kpi-title"><span class="icon">🧠</span>Memory Usage</div>
+              <div class="value" id="memoryValue">--</div>
+              <div class="meta"><span id="memoryStatus" class="badge good">Normal</span></div>
+            </div>
+            <div class="card">
+              <div class="kpi-title"><span class="icon">💾</span>Disk Usage</div>
+              <div class="value" id="diskValue">--</div>
+              <div class="meta" id="diskMeta">--</div>
+            </div>
+            <div class="card">
+              <div class="kpi-title"><span class="icon">🕒</span>Uptime</div>
+              <div class="value" id="uptimeValue">--</div>
+              <div class="meta" id="platformInfo">--</div>
+            </div>
+          </section>
+
+          <section class="content-grid">
+            <div class="charts">
+              <div class="card">
+                <div class="kpi-title"><span class="icon">📈</span>Live CPU</div>
+                <canvas id="cpuChart"></canvas>
+              </div>
+              <div class="card">
+                <div class="kpi-title"><span class="icon">📊</span>Live Memory</div>
+                <canvas id="memoryChart"></canvas>
+              </div>
+            </div>
+
+            <aside class="grid">
+              <div class="card">
+                <div class="kpi-title"><span class="icon">🩺</span>Health Summary</div>
+                <div class="value" id="healthStatus">--</div>
+                <div class="meta"><span id="healthBadge" class="badge good">--</span></div>
+                <div class="meta" id="healthSummary">System health pending…</div>
+                <div class="list" id="healthNotes"></div>
+              </div>
+              <div class="card">
+                <div class="kpi-title"><span class="icon">🧭</span>Host Inventory</div>
+                <div class="list" id="hostInventory"></div>
+              </div>
+              <div class="card">
+                <div class="kpi-title"><span class="icon">🚨</span>Active Alerts</div>
+                <div class="list" id="alertsPanel"></div>
+              </div>
+            </aside>
+          </section>
+        </section>
+
+        <section class="tab" id="tab-hosts">
+          <div class="card">
+            <div class="kpi-title"><span class="icon">🧭</span>Hosts</div>
+            <div class="list" id="hostsList"></div>
+          </div>
+          <div class="card" id="hostDetail" style="display:none;">
+            <div class="kpi-title"><span class="icon">🔍</span>Host Detail</div>
+            <div class="charts">
+              <div>
+                <div class="meta">CPU (24h)</div>
+                <canvas id="hostCpuChart"></canvas>
+              </div>
+              <div>
+                <div class="meta">Memory (24h)</div>
+                <canvas id="hostMemChart"></canvas>
+              </div>
+            </div>
+            <div class="meta">Disk partitions</div>
+            <table class="table" id="hostDiskTable"></table>
+            <div class="meta">Top processes</div>
+            <table class="table" id="hostProcTable"></table>
+            <div class="meta">Containers</div>
+            <table class="table" id="hostContainerTable"></table>
+            <div class="meta">Recent alerts</div>
+            <div class="list" id="hostAlerts"></div>
+          </div>
+        </section>
+
+        <section class="tab" id="tab-containers">
+          <div class="card">
+            <div class="kpi-title"><span class="icon">🐳</span>Containers</div>
+            <table class="table" id="containersTable"></table>
+            <div class="meta" id="containersEmpty"></div>
+          </div>
+        </section>
+
+        <section class="tab" id="tab-http">
+          <div class="card">
+            <div class="kpi-title"><span class="icon">🌐</span>HTTP Monitors</div>
+            <div class="field"><input id="httpName" placeholder="Name" /></div>
+            <div class="field"><input id="httpUrl" placeholder="https://example.com" /></div>
+            <div class="field"><input id="httpInterval" type="number" placeholder="Interval seconds" value="60" /></div>
+            <button id="addHttpBtn">Add Monitor</button>
+            <div class="list" id="httpMonitors"></div>
+            <div class="meta">Response time (selected)</div>
+            <canvas id="httpChart"></canvas>
+          </div>
+        </section>
+
+        <section class="tab" id="tab-alerts">
+          <div class="card">
+            <div class="kpi-title"><span class="icon">🔔</span>Alerts</div>
+            <div class="list" id="alertsList"></div>
+          </div>
+        </section>
+
+        <section class="tab" id="tab-settings">
+          <div class="card no-blur">
+            <div class="kpi-title"><span class="icon">⚙️</span>Notification Channels</div>
+            <div class="field"><input id="channelName" placeholder="Channel name" /></div>
+            <div class="field">
+              <select id="channelType">
+                <option value="webhook">Webhook</option>
+                <option value="slack">Slack</option>
+                <option value="discord">Discord</option>
+                <option value="email">Email</option>
+                <option value="telegram">Telegram</option>
+              </select>
+            </div>
+            <div class="field"><input id="channelConfig" placeholder="Config JSON" /></div>
+            <button id="addChannelBtn">Add Channel</button>
+            <div class="list" id="channelsList"></div>
+          </div>
+          <div class="card">
+            <div class="kpi-title"><span class="icon">🧪</span>Alert Rules</div>
+            <form id="alertRuleForm" autocomplete="off">
+              <div class="field"><input id="ruleName" placeholder="Rule name" /></div>
+              <div class="field">
+                <select id="ruleMetric">
+                  <option value="cpu">CPU</option>
+                  <option value="mem">Memory</option>
+                  <option value="disk">Disk</option>
+                  <option value="net_rx">Network RX</option>
+                  <option value="net_tx">Network TX</option>
+                  <option value="load_1">Load (1m)</option>
+                </select>
+              </div>
+              <div class="field"><input id="ruleThreshold" type="number" placeholder="Threshold" /></div>
+              <div class="field">
+                <select id="ruleOperator">
+                  <option value="gt">Greater than</option>
+                  <option value="gte">Greater than or equal</option>
+                  <option value="lt">Less than</option>
+                  <option value="lte">Less than or equal</option>
+                  <option value="eq">Equal</option>
+                </select>
+              </div>
+              <button id="addRuleBtn" type="submit">Add Rule</button>
+            </form>
+            <div class="list" id="rulesList"></div>
+          </div>
+          <div class="card">
+            <div class="kpi-title"><span class="icon">📣</span>Status Page</div>
+            <div class="meta"><a href="/status" target="_blank">Public Status Page → /status</a></div>
+          </div>
+        </section>
+
+        <footer>Powered by Pulsight</footer>
+      </main>
+    </div>
+
+    <script src="/app.js"></script>
+  </body>
+</html>

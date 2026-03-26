@@ -1,0 +1,14 @@
+[Unit]
+Description=Pulsight Monitoring Hub
+After=network.target
+
+[Service]
+Type=simple
+User=adam
+WorkingDirectory=/Users/adam/system-dashboard
+EnvironmentFile=/Users/adam/system-dashboard/.env
+ExecStart=/usr/bin/node /Users/adam/system-dashboard/src/server.js
+Restart=on-failure
+
+[Install]
+WantedBy=multi-user.target

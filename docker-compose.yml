@@ -1,0 +1,32 @@
+version: '3.8'
+services:
+  pulsight-hub:
+    build: .
+    image: pulsight/hub:latest
+    container_name: pulsight-hub
+    ports:
+      - "9090:9090"
+      - "9091:9091"
+    volumes:
+      - pulsight_data:/app/data
+    env_file:
+      - .env
+    restart: unless-stopped
+
+  pulsight-agent:
+    build: .
+    image: pulsight/agent:latest
+    container_name: pulsight-agent
+    command: ["node", "src/agent.js"]
+    environment:
+      - PULSIGHT_HUB=http://pulsight-hub:9090
+      - PULSIGHT_TOKEN=your-agent-api-key
+    volumes:
+      - /var/run/docker.sock:/var/run/docker.sock:ro
+      - /proc:/host/proc:ro
+    restart: unless-stopped
+    depends_on:
+      - pulsight-hub
+
+volumes:
+  pulsight_data:
